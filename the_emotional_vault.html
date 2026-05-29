@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Emotional Vault - Comic Edition</title>
+    
+    <!-- Mengambil Font gaya Komik dari Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ========================================================
+           PALET WARNA: Comic Style & Neo-Brutalism
+           Garis tebal, warna solid menyala, shadow offset hitam
+           ======================================================== */
+        :root {
+            --bg-base: #4DB8FF; /* Bright Blue */
+            --bg-panel: #FFFFFF; /* White */
+            --primary: #FFDE00; /* Comic Yellow */
+            --primary-hover: #FFC107;
+            --deposit: #00E676; /* Bright Green */
+            --withdrawal: #FF3366; /* Punchy Red */
+            --text-main: #000000;
+            --text-muted: #333333;
+            --border-heavy: 4px solid #000;
+            --border-light: 3px solid #000;
+            --shadow-solid: 6px 6px 0px #000;
+            --shadow-solid-sm: 4px 4px 0px #000;
+            
+            --font-header: 'Bangers', cursive;
+            --font-body: 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-body);
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            /* Pola Halftone / Polka Dot tipis ala komik jadul */
+            background-image: 
+                radial-gradient(rgba(0, 0, 0, 0.1) 15%, transparent 16%),
+                radial-gradient(rgba(0, 0, 0, 0.1) 15%, transparent 16%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+
+        h1, h2, h3, .bangers-text {
+            font-family: var(--font-header);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: normal;
+        }
+
+        /* Container & Layar */
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 768px;
+            margin: 0 auto;
+            padding: 24px;
+            flex-direction: column;
+            min-height: 100vh;
+            position: relative;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* Komponen Panel Komik (Kotak dengan border tebal & shadow solid) */
+        .comic-panel {
+            background: var(--bg-panel);
+            border: var(--border-heavy);
+            border-radius: 8px; /* Sudut sedikit melengkung tapi tegas */
+            box-shadow: var(--shadow-solid);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .comic-title {
+            color: var(--primary);
+            font-size: 3.5rem;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 
+                -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, /* Outline */
+                6px 6px 0px #000; /* Shadow Drop */
+            transform: rotate(-2deg);
+        }
+
+        /* Form & Tombol */
+        input {
+            width: 100%; padding: 16px; margin-bottom: 16px;
+            background: #fff; border: var(--border-light);
+            border-radius: 8px; color: #000; font-size: 1.1rem;
+            font-weight: 700; box-shadow: var(--shadow-solid-sm);
+            transition: all 0.2s ease;
+        }
+        input:focus {
+            outline: none; background: #FFFDE7;
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #000;
+        }
+
+        button.btn-primary {
+            width: 100%; padding: 16px; border: var(--border-heavy); 
+            border-radius: 8px; background: var(--withdrawal);
+            color: white; font-size: 1.8rem; font-family: var(--font-header);
+            cursor: pointer; transition: all 0.1s ease;
+            box-shadow: var(--shadow-solid);
+            text-transform: uppercase; letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        button.btn-primary:active {
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        /* === HUD (Heads Up Display) === */
+        .hud {
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 16px; margin-bottom: 20px;
+        }
+        .hud-top { display: flex; justify-content: space-between; align-items: center; }
+        .user-info { font-size: 1.1rem; font-weight: 900; }
+        .score-display {
+            font-family: var(--font-header); font-size: 2.5rem; color: var(--primary);
+            text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 4px 4px 0 #000;
+            line-height: 1;
+        }
+        
+        /* Progress Bar */
+        .progress-wrapper { display: flex; align-items: center; gap: 10px; }
+        .progress-track {
+            flex-grow: 1; height: 20px; background: #fff;
+            border: var(--border-light); border-radius: 10px; overflow: hidden;
+            box-shadow: 3px 3px 0 #000;
+        }
+        .progress-fill {
+            height: 100%; background: var(--primary);
+            width: 0%; transition: width 0.4s ease;
+            border-right: 2px solid #000;
+        }
+        .progress-text { font-family: var(--font-header); font-size: 1.2rem; width: 45px; text-align: right;}
+
+        /* Audio Toggle */
+        .btn-audio {
+            background: #fff; border: var(--border-light);
+            color: #000; padding: 6px 12px; border-radius: 8px;
+            font-size: 1rem; font-weight: 900; cursor: pointer; 
+            box-shadow: 2px 2px 0 #000; transition: all 0.1s;
+        }
+        .btn-audio:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #000; }
+
+        /* === GAME AREA === */
+        .game-area {
+            flex-grow: 1; display: flex; flex-direction: column;
+            justify-content: space-between; gap: 20px;
+        }
+
+        .story-hint {
+            text-align: center; font-size: 1.1rem; font-weight: 900; color: #000;
+            background: var(--primary); padding: 12px; border-radius: 8px;
+            border: var(--border-light); box-shadow: 3px 3px 0 #000;
+            transform: rotate(-1deg);
+        }
+
+        /* Draggable Card */
+        .card-stage {
+            flex-grow: 1; display: flex; justify-content: center; align-items: center;
+            position: relative; perspective: 1000px; margin: 20px 0;
+        }
+        .scenario-card {
+            background: #fff;
+            border: var(--border-heavy); border-radius: 4px;
+            padding: 30px 20px; width: 100%; max-width: 340px;
+            text-align: center; font-size: 1.3rem; font-weight: 900; line-height: 1.4;
+            box-shadow: var(--shadow-solid);
+            cursor: grab; user-select: none; touch-action: none;
+            transition: transform 0.2s;
+            position: absolute; z-index: 10;
+        }
+        .scenario-card:active { cursor: grabbing; transform: scale(1.05) rotate(2deg); }
+        .scenario-card.dragging { z-index: 100; border-color: var(--primary); }
+
+        /* Drop Zones */
+        .vault-container { display: flex; gap: 16px; width: 100%; margin-bottom: 20px; }
+        .vault {
+            flex: 1; padding: 20px 10px; border-radius: 8px; text-align: center;
+            border: 4px dashed #000; background: #fff;
+            transition: all 0.2s ease; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; min-height: 120px;
+            box-shadow: var(--shadow-solid-sm);
+        }
+        .vault h3 { font-size: 1.8rem; margin-bottom: 4px; color: #000; }
+        .vault p { font-size: 1rem; font-weight: 900; color: var(--text-muted); }
+        
+        .vault.deposit { background: #E8F5E9; }
+        .vault.withdrawal { background: #FFEBEE; }
+        
+        .vault.deposit.drag-over { background: var(--deposit); border-style: solid; transform: scale(1.05) rotate(-2deg); box-shadow: var(--shadow-solid); }
+        .vault.withdrawal.drag-over { background: var(--withdrawal); border-style: solid; transform: scale(1.05) rotate(2deg); box-shadow: var(--shadow-solid); }
+
+        /* === FEEDBACK & DEBRIEF === */
+        #toast {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%) translateY(-20px) scale(0.5);
+            padding: 15px 30px; border-radius: 8px; font-family: var(--font-header);
+            font-size: 2rem; color: #000; border: var(--border-heavy);
+            opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            box-shadow: var(--shadow-solid); text-align: center; width: max-content;
+            text-transform: uppercase;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1) rotate(-3deg); }
+        
+        .shake-effect { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-4px, 0, 0) rotate(-1deg); }
+            20%, 80% { transform: translate3d(8px, 0, 0) rotate(1deg); }
+            30%, 50%, 70% { transform: translate3d(-12px, 0, 0) rotate(-2deg); }
+            40%, 60% { transform: translate3d(12px, 0, 0) rotate(2deg); }
+        }
+
+        /* Badge Overlay - Comic Burst Style */
+        .badge-overlay {
+            position: fixed; top:0; left:0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(2px);
+            display: none; justify-content: center; align-items: center;
+            flex-direction: column; z-index: 2000; text-align: center; padding: 20px;
+        }
+        .comic-burst {
+            background: var(--primary);
+            border: var(--border-heavy);
+            border-radius: 50% 10% 50% 10% / 10% 50% 10% 50%;
+            padding: 40px;
+            box-shadow: 10px 10px 0 #000;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 400px;
+        }
+        .badge-icon { font-size: 5rem; margin-bottom: 10px; }
+        @keyframes popIn { 0% {transform: scale(0) rotate(-20deg); opacity: 0;} 100% {transform: scale(1) rotate(0); opacity: 1;} }
+
+        /* Debrief Screen */
+        .history-list {
+            display: flex; flex-direction: column; gap: 16px;
+            max-height: 50vh; overflow-y: auto; padding-right: 8px; margin-top: 20px;
+        }
+        .history-item {
+            background: #fff; padding: 16px; border-radius: 8px;
+            border: var(--border-heavy); display: flex; flex-direction: column; gap: 8px;
+            box-shadow: var(--shadow-solid-sm); position: relative;
+        }
+        .history-item.correct { border-left: 12px solid var(--deposit); }
+        .history-item.wrong { border-left: 12px solid var(--withdrawal); }
+        .history-q { font-weight: 900; font-size: 1.1rem; }
+        .history-feedback { font-size: 1rem; color: #000; background: #f0f0f0; padding: 12px; border-radius: 4px; border: 2px dashed #000;}
+
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #fff; border-left: 3px solid #000; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border: 2px solid #000; border-radius: 0; }
+
+        .footer {
+            text-align: center; font-size: 1rem; font-weight: 900; color: #000;
+            margin-top: auto; padding-top: 20px; padding-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 600px) {
+            .vault-container { flex-direction: column; gap: 10px; }
+            .vault { min-height: 90px; flex-direction: row; justify-content: space-between; padding: 0 20px; }
+            .vault p { display: none; }
+            .scenario-card { padding: 20px 15px; font-size: 1.2rem; }
+            .comic-title { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: GATEWAY -->
+    <div id="screen-gateway" class="screen active" style="justify-content: center;">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <div style="font-size: 5rem; margin-bottom: 10px; text-shadow: 4px 4px 0 #000;">🏦</div>
+            <h1 class="comic-title">The Emotional Vault</h1>
+            <p style="font-size: 1.2rem; font-weight: 900; background: #fff; display: inline-block; padding: 5px 15px; border: 3px solid #000; transform: rotate(2deg); box-shadow: 3px 3px 0 #000;">KALIBRASI INSTING KEPEMIMPINANMU!</p>
+        </div>
+
+        <div class="comic-panel">
+            <h2 style="font-size: 1.5rem; margin-bottom: 15px; color: #000; text-align: center;">LOGIN AGENT</h2>
+            <input type="text" id="input-name" placeholder="Nama Lengkap" autocomplete="off">
+            <input type="text" id="input-nik" placeholder="Nomor Induk Karyawan (NIK)" autocomplete="off">
+            <button class="btn-primary" onclick="app.submitLogin()">MASUK BRANKAS!</button>
+        </div>
+
+        <div class="footer">Education & Training Dept. © 2026</div>
+    </div>
+
+    <!-- SCREEN 2: BRIEFING -->
+    <div id="screen-briefing" class="screen" style="justify-content: center;">
+        <div class="comic-panel" style="background: var(--primary);">
+            <h2 style="text-align: center; font-size: 2.5rem; margin-bottom: 10px; text-shadow: 2px 2px 0 #fff;">MISSION BRIEFING!</h2>
+            <p style="text-align: center; font-weight: 900; font-size: 1.2rem; margin-bottom: 0;">PENTING UNTUK DIBACA</p>
+        </div>
+        
+        <div class="comic-panel">
+            <div style="margin-bottom: 20px;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 8px; color: var(--withdrawal); text-decoration: underline;">[ THE WHY ]</h3>
+                <p style="font-size: 1.1rem; line-height: 1.6; font-weight: 700;">Di dunia kerja, skill teknis hanya membawamu ke pintu masuk. Namun, <b>Saldo Emosi (Trust)</b> yang tinggi menciptakan toleransi, rasa aman, dan komunikasi terbuka yang mempercepat penyelesaian masalah operasional.</p>
+            </div>
+            
+            <div style="background: #f0f0f0; padding: 15px; border: 3px dashed #000; border-radius: 8px;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 8px; color: #000;">[ THE RULES ]</h3>
+                <ul style="font-size: 1.1rem; line-height: 1.6; padding-left: 20px; font-weight: 900;">
+                    <li style="margin-bottom: 6px;">Evaluasi 10 skenario interaksi kerja.</li>
+                    <li style="margin-bottom: 6px;">Tarik (Drag) kartu ke <span style="background: var(--deposit); padding: 2px 5px; border: 2px solid #000;">SETORAN</span> jika membangun relasi.</li>
+                    <li style="margin-bottom: 6px;">Tarik ke <span style="background: var(--withdrawal); color: #fff; padding: 2px 5px; border: 2px solid #000;">TARIKAN</span> jika merusak kepercayaan.</li>
+                    <li>Benar: <span style="color: var(--deposit); text-shadow: 1px 1px 0 #000;">+100 Poin</span> | Salah: <span style="color: var(--withdrawal); text-shadow: 1px 1px 0 #000;">-50 Poin</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <button class="btn-primary" style="background: var(--deposit);" onclick="app.startGame()">MULAI SIMULASI!</button>
+    </div>
+
+    <!-- SCREEN 3: CORE GAME -->
+    <div id="screen-game" class="screen">
+        <div class="hud comic-panel" style="background: #fff; margin-bottom: 10px; padding: 15px;">
+            <div class="hud-top" style="margin-bottom: 10px;">
+                <div class="user-info">
+                    <span id="display-name" style="text-transform: uppercase;">AGENT</span> | 
+                    <span id="display-level" style="color: var(--withdrawal);">LEVEL: DASAR</span>
+                </div>
+                <button id="btn-audio" class="btn-audio" onclick="app.audio.toggle()">
+                    🔊 BGM ON
+                </button>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                    <div style="font-family: var(--font-header); font-size: 1.2rem;">SALDO EMOSI</div>
+                    <div class="score-display" id="display-score">0</div>
+                </div>
+                <div style="text-align: right; width: 60%;">
+                    <div class="progress-wrapper">
+                        <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
+                        <div class="progress-text" id="progress-text">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="story-hint" id="story-hint">Analisis tindakan ini secara instan!</div>
+
+        <div class="game-area">
+            <div class="card-stage" id="card-stage">
+                <div class="scenario-card" id="active-card">Loading...</div>
+            </div>
+
+            <div class="vault-container">
+                <div class="vault deposit" id="drop-deposit" data-type="deposit">
+                    <h3>📥 SETORAN</h3>
+                    <p>Membangun Trust</p>
+                </div>
+                <div class="vault withdrawal" id="drop-withdrawal" data-type="withdrawal">
+                    <h3>📤 TARIKAN</h3>
+                    <p>Merusak Relasi</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: DEBRIEF -->
+    <div id="screen-debrief" class="screen">
+        <h2 class="comic-title" style="font-size: 3rem; margin-bottom: 20px;">MISSION COMPLETE!</h2>
+        
+        <div class="comic-panel" style="text-align: center; background: #fff;">
+            <div style="font-family: var(--font-header); font-size: 1.5rem; margin-bottom: 5px;">STATUS AKHIR</div>
+            <div id="final-rank" style="font-family: var(--font-header); font-size: 2.5rem; margin-bottom: 10px; text-shadow: 3px 3px 0 #000;">RANKING</div>
+            <div style="font-family: var(--font-header); font-size: 4rem; color: var(--primary); margin-bottom: 15px; text-shadow: 4px 4px 0 #000;" id="final-score">0</div>
+            <p id="reinforcement-msg" style="font-size: 1.2rem; font-weight: 900; line-height: 1.5; background: #f0f0f0; padding: 10px; border: 3px solid #000; border-radius: 8px;"></p>
+        </div>
+
+        <h3 class="bangers-text" style="font-size: 2rem; color: #fff; text-shadow: 3px 3px 0 #000;">LOG EVALUASI:</h3>
+        <div class="history-list" id="history-container">
+            <!-- Injected by JS -->
+        </div>
+
+        <button class="btn-primary" style="margin-top: 24px; background: var(--bg-base);" onclick="location.reload()">SELESAIKAN MODUL!</button>
+    </div>
+
+    <!-- UTILITIES -->
+    <div id="toast">Feedback</div>
+    
+    <div id="badge-overlay" class="badge-overlay">
+        <div class="comic-burst">
+            <div class="badge-icon" id="badge-icon">🎖️</div>
+            <h2 style="font-family: var(--font-header); font-size: 3rem; color: #fff; text-shadow: 3px 3px 0 #000; margin: 10px 0;" id="badge-title">LENCANA DIRAIH!</h2>
+            <p style="font-size: 1.2rem; font-weight: 900; margin-bottom: 20px;" id="badge-desc">Deskripsi lencana.</p>
+            <button class="btn-primary" style="width: auto; padding: 10px 20px; font-size: 1.5rem; background: #fff; color: #000;" onclick="app.closeBadge()">LANJUTKAN!</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ========================================================
+         * ENGINE GAME & SCORM LOGIC (Simulated)
+         * ========================================================
+         */
+        const app = {
+            state: {
+                user: { name: "", nik: "" },
+                currentQ: 0,
+                score: 0,
+                history: [],
+                badges: { half: false, full: false }
+            },
+            
+            // Materi Pembelajaran (Level Mudah 1-5, Sulit 6-10)
+            scenarios: [
+                { type: "deposit", text: "Menyempatkan waktu 5 menit menanyakan kabar staf lapangan yang baru saja sembuh dari sakit.", hint: "Situasi Personal", feedback: "Empati personal adalah setoran besar. Menyadari sisi humanis rekan kerja membangun rasa aman." },
+                { type: "withdrawal", text: "Memarahi admin gudang di grup WhatsApp besar karena salah menginput data stok barang.", hint: "Manajemen Konflik", feedback: "Koreksi harusnya privat. Mempermalukan bawahan di depan umum menghancurkan trust seketika." },
+                { type: "deposit", text: "Mendengarkan keluhan host live streaming dengan fokus penuh tanpa mengecek HP sama sekali.", hint: "Interaksi Langsung", feedback: "Active listening menurut Covey adalah bentuk Deposit yang paling krusial. Anda hadir sepenuhnya." },
+                { type: "withdrawal", text: "Mengambil jatah libur bawahan secara sepihak untuk keperluan mendadak perusahaan tanpa diskusi.", hint: "Kebijakan Cuti", feedback: "Pemaksaan otoritas tanpa komunikasi melanggar batasan dan menguras saldo emosi secara drastis." },
+                { type: "deposit", text: "Mengucapkan terima kasih secara spesifik atas laporan bulanan yang rapi dari tim finance.", hint: "Apresiasi", feedback: "Apresiasi yang spesifik (bukan sekadar 'thanks') memperkuat perilaku positif dan membangun ikatan." },
+                
+                { type: "withdrawal", text: "Mendelegasikan proyek berat kepada tim tanpa memberikan ekspektasi output dan standar yang jelas.", hint: "Pendelegasian", feedback: "Ambiguity causes stress. Tidak mengklarifikasi ekspektasi sejak awal adalah sebuah Tarikan (Withdrawal)." },
+                { type: "deposit", text: "Meminta maaf secara terbuka kepada tim saat strategi marketing yang Anda putuskan ternyata gagal.", hint: "Tanggung Jawab", feedback: "Pemimpin yang berani menunjukkan kerentanan (vulnerable) dan mengakui kesalahan justru meningkatkan Trust." },
+                { type: "withdrawal", text: "Membicarakan kelemahan Staf A kepada Staf B hanya untuk mencari teman curhat di kantor.", hint: "Etika Komunikasi", feedback: "Disloyal pada yang tidak hadir. Staf B akan berpikir Anda juga akan membicarakan dia di belakangnya." },
+                { type: "deposit", text: "Menepati janji untuk mereview proposal tim hari ini, meskipun Anda sedang lelah setelah meeting direksi.", hint: "Integritas", feedback: "Memenuhi komitmen, sekecil apapun, adalah fondasi utama dari Emotional Bank Account." },
+                { type: "withdrawal", text: "Memberikan pujian 'Kerja Bagus!' secara template ke semua orang tanpa tahu apa yang sebenarnya mereka kerjakan.", hint: "Feedback Palsu", feedback: "Pujian palsu atau basa-basi manipulatif akan terdeteksi dan justru merusak kepercayaan." }
+            ],
+
+            // Modul Audio (Web Audio API)
+            audio: {
+                ctx: null, bgmOsc: null, bgmGain: null, isPlaying: false, enabled: false,
+                init() {
+                    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    this.enabled = true;
+                    this.playBGM();
+                },
+                toggle() {
+                    if (!this.ctx) this.init();
+                    else {
+                        this.enabled = !this.enabled;
+                        const btn = document.getElementById('btn-audio');
+                        if (this.enabled) {
+                            if (this.ctx.state === 'suspended') this.ctx.resume();
+                            this.playBGM();
+                            btn.innerText = "🔊 BGM ON";
+                        } else {
+                            this.stopBGM();
+                            btn.innerText = "🔇 MUTED";
+                        }
+                    }
+                },
+                playBGM() {
+                    if (!this.enabled || this.isPlaying) return;
+                    this.bgmOsc = this.ctx.createOscillator();
+                    this.bgmGain = this.ctx.createGain();
+                    this.bgmOsc.type = 'square'; // Square wave for slightly more retro/comic game feel
+                    this.bgmOsc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                    
+                    this.bgmGain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+                    this.bgmGain.gain.linearRampToValueAtTime(0.05, this.ctx.currentTime + 2);
+                    this.bgmGain.gain.linearRampToValueAtTime(0.02, this.ctx.currentTime + 4);
+                    
+                    this.bgmOsc.connect(this.bgmGain);
+                    this.bgmGain.connect(this.ctx.destination);
+                    this.bgmOsc.start();
+                    this.isPlaying = true;
+                    
+                    this.bgmLoop = setInterval(() => {
+                        if(this.isPlaying && this.ctx.state === 'running') {
+                            this.bgmGain.gain.linearRampToValueAtTime(0.05, this.ctx.currentTime + 2);
+                            this.bgmGain.gain.linearRampToValueAtTime(0.02, this.ctx.currentTime + 4);
+                        }
+                    }, 4000);
+                },
+                stopBGM() {
+                    if (this.bgmOsc) { this.bgmOsc.stop(); clearInterval(this.bgmLoop); }
+                    this.isPlaying = false;
+                },
+                playSFX(type) {
+                    if (!this.enabled || !this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+
+                    if (type === 'correct') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(1600, this.ctx.currentTime + 0.1);
+                        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+                        osc.start(); osc.stop(this.ctx.currentTime + 0.5);
+                    } else if (type === 'wrong') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + 0.3);
+                        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+                        osc.start(); osc.stop(this.ctx.currentTime + 0.4);
+                    } else if (type === 'badge') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                        osc.frequency.setValueAtTime(554.37, this.ctx.currentTime + 0.1);
+                        osc.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.2);
+                        osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.3);
+                        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 1);
+                        osc.start(); osc.stop(this.ctx.currentTime + 1);
+                    }
+                }
+            },
+
+            // Fungsi Inti UI/UX
+            switchScreen(id) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+            },
+
+            showToast(msg, isSuccess) {
+                const toast = document.getElementById('toast');
+                toast.innerText = msg;
+                toast.style.background = isSuccess ? 'var(--deposit)' : 'var(--primary)';
+                if(!isSuccess) toast.style.background = 'var(--withdrawal)';
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 1500);
+            },
+
+            // Alur Game
+            submitLogin() {
+                const name = document.getElementById('input-name').value.trim();
+                const nik = document.getElementById('input-nik').value.trim();
+                if (!name || !nik) {
+                    this.showToast("ISI NAMA & NIK!", false);
+                    document.body.classList.add('shake-effect');
+                    setTimeout(() => document.body.classList.remove('shake-effect'), 400);
+                    return;
+                }
+                this.state.user = { name, nik };
+                document.getElementById('display-name').innerText = name.split(' ')[0];
+                this.switchScreen('screen-briefing');
+            },
+
+            startGame() {
+                this.audio.init(); 
+                this.switchScreen('screen-game');
+                this.setupDragAndDrop();
+                this.loadQuestion();
+            },
+
+            loadQuestion() {
+                if (this.state.currentQ >= this.scenarios.length) {
+                    this.endGame();
+                    return;
+                }
+
+                const q = this.scenarios[this.state.currentQ];
+                
+                // Update UI HUD
+                document.getElementById('display-level').innerText = `LEVEL: ${this.state.currentQ < 5 ? 'DASAR' : 'LANJUT'} (${this.state.currentQ + 1}/10)`;
+                const progressPct = ((this.state.currentQ) / this.scenarios.length) * 100;
+                document.getElementById('progress-bar').style.width = `${progressPct}%`;
+                document.getElementById('progress-text').innerText = `${progressPct}%`;
+                
+                document.getElementById('story-hint').innerText = `Konteks: ${q.hint}`;
+
+                // Reset Card
+                const card = document.getElementById('active-card');
+                card.style.display = 'block';
+                card.style.transform = `translate(0px, 0px) scale(1) rotate(${Math.random() > 0.5 ? 2 : -2}deg)`;
+                card.innerText = q.text;
+                card.dataset.type = q.type;
+            },
+
+            processAnswer(selectedType) {
+                const q = this.scenarios[this.state.currentQ];
+                const isCorrect = (selectedType === q.type);
+                
+                if (isCorrect) {
+                    this.state.score += 100;
+                    this.audio.playSFX('correct');
+                    this.showToast("BAM! +100", true);
+                } else {
+                    this.state.score -= 50;
+                    this.audio.playSFX('wrong');
+                    this.showToast("OUCH! -50", false);
+                    document.getElementById('screen-game').classList.add('shake-effect');
+                    setTimeout(() => document.getElementById('screen-game').classList.remove('shake-effect'), 400);
+                }
+
+                document.getElementById('display-score').innerText = this.state.score;
+
+                // Simpan Riwayat
+                this.state.history.push({
+                    text: q.text,
+                    userA: selectedType,
+                    realA: q.type,
+                    correct: isCorrect,
+                    feedback: q.feedback
+                });
+
+                this.state.currentQ++;
+
+                // Cek Badge
+                if (this.state.currentQ === 5 && !this.state.badges.half) {
+                    this.state.badges.half = true;
+                    this.triggerBadge("ROOKIE DEPOSITOR!", "Berhasil menyelesaikan 5 skenario dasar pengelolaan emosi kerja.");
+                } else if (this.state.currentQ === 10 && !this.state.badges.full) {
+                    this.state.badges.full = true;
+                    this.triggerBadge("MASTER OF VAULT!", "Telah menganalisis 10 skenario kompleks. Lihat evaluasi akhirmu!");
+                } else {
+                    setTimeout(() => this.loadQuestion(), 600);
+                }
+            },
+
+            triggerBadge(title, desc) {
+                this.audio.playSFX('badge');
+                document.getElementById('badge-title').innerText = title;
+                document.getElementById('badge-desc').innerText = desc;
+                document.getElementById('badge-overlay').style.display = 'flex';
+            },
+            
+            closeBadge() {
+                document.getElementById('badge-overlay').style.display = 'none';
+                this.loadQuestion(); 
+            },
+
+            endGame() {
+                document.getElementById('progress-bar').style.width = `100%`;
+                document.getElementById('progress-text').innerText = `100%`;
+                this.switchScreen('screen-debrief');
+                
+                const score = this.state.score;
+                const maxScore = this.scenarios.length * 100;
+                document.getElementById('final-score').innerText = score;
+
+                // Evaluasi Status
+                let rankText, rankColor, msgText;
+                if (score === maxScore) {
+                    rankText = "⭐ TRUSTED LEADER ⭐"; rankColor = "var(--deposit)";
+                    msgText = "LUAR BIASA! Kamu memiliki insting pemetaan stakeholder yang tajam dan secara sadar mengelola deposit harian.";
+                } else if (score >= 400) {
+                    rankText = "🤝 RELIABLE COLLEAGUE"; rankColor = "var(--primary)";
+                    msgText = "KERJA BAGUS! Kamu cukup memahami pentingnya hubungan, meski ada beberapa blind-spot yang perlu diperbaiki.";
+                } else {
+                    rankText = "⚠️ RELATIONSHIP HAZARD"; rankColor = "var(--withdrawal)";
+                    msgText = "AWAS! Saldo emosimu minus. Kamu perlu segera mengubah pendekatan agar tidak merusak rasa aman dalam tim.";
+                }
+
+                const rankEl = document.getElementById('final-rank');
+                rankEl.innerText = rankText; rankEl.style.color = rankColor;
+                document.getElementById('reinforcement-msg').innerText = msgText;
+
+                // Render Histori
+                const container = document.getElementById('history-container');
+                container.innerHTML = '';
+                this.state.history.forEach((h, idx) => {
+                    const statusBg = h.correct ? 'var(--deposit)' : 'var(--withdrawal)';
+                    const statusText = h.correct ? 'TEPAT' : 'KELIRU';
+                    const labelType = h.realA === 'deposit' ? 'SETORAN' : 'TARIKAN';
+                    
+                    container.innerHTML += `
+                        <div class="history-item ${h.correct ? 'correct' : 'wrong'}">
+                            <div class="history-q">Q${idx + 1}. ${h.text}</div>
+                            <div style="font-size: 0.9rem; margin-bottom: 4px; font-weight: 900;">
+                                <span style="background: ${statusBg}; padding: 2px 5px; border: 2px solid #000; color: ${h.correct?'#000':'#fff'}">${statusText}</span> 
+                                Kategori Asli: <b>${labelType}</b>
+                            </div>
+                            <div class="history-feedback"><b>INSIGHT:</b> ${h.feedback}</div>
+                        </div>
+                    `;
+                });
+            },
+
+            // ==========================================
+            // LOGIK DRAG & DROP (MENDUKUNG MOBILE & PC)
+            // ==========================================
+            setupDragAndDrop() {
+                const card = document.getElementById('active-card');
+                const vaults = [document.getElementById('drop-deposit'), document.getElementById('drop-withdrawal')];
+                
+                let startX, startY, initX, initY;
+                let currentVault = null;
+
+                card.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    startX = touch.clientX; startY = touch.clientY;
+                    initX = 0; initY = 0;
+                    card.style.transition = 'none';
+                    card.classList.add('dragging');
+                }, {passive: false});
+
+                card.addEventListener('touchmove', (e) => {
+                    e.preventDefault(); 
+                    const touch = e.touches[0];
+                    const dx = touch.clientX - startX;
+                    const dy = touch.clientY - startY;
+                    card.style.transform = `translate(${dx}px, ${dy}px) scale(1.05) rotate(0deg)`;
+
+                    card.style.visibility = 'hidden';
+                    const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                    card.style.visibility = 'visible';
+
+                    const overVault = elem ? elem.closest('.vault') : null;
+                    
+                    vaults.forEach(v => v.classList.remove('drag-over'));
+                    if (overVault) overVault.classList.add('drag-over');
+                    currentVault = overVault;
+                }, {passive: false});
+
+                card.addEventListener('touchend', () => {
+                    card.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    card.classList.remove('dragging');
+                    vaults.forEach(v => v.classList.remove('drag-over'));
+
+                    if (currentVault) {
+                        card.style.display = 'none'; 
+                        this.processAnswer(currentVault.dataset.type);
+                    } else {
+                        card.style.transform = `translate(0px, 0px) scale(1) rotate(${Math.random() > 0.5 ? 2 : -2}deg)`;
+                    }
+                    currentVault = null;
+                });
+
+                card.onmousedown = (e) => {
+                    let shiftX = e.clientX - card.getBoundingClientRect().left;
+                    let shiftY = e.clientY - card.getBoundingClientRect().top;
+                    
+                    card.style.transition = 'none';
+                    card.classList.add('dragging');
+
+                    function moveAt(pageX, pageY) {
+                        const stageRect = document.getElementById('card-stage').getBoundingClientRect();
+                        let dx = pageX - stageRect.left - shiftX - (card.offsetWidth/2);
+                        let dy = pageY - stageRect.top - shiftY - (card.offsetHeight/2);
+                        card.style.transform = `translate(${dx}px, ${dy}px) scale(1.05) rotate(0deg)`;
+                    }
+
+                    function onMouseMove(event) {
+                        moveAt(event.pageX, event.pageY);
+                        
+                        card.style.visibility = 'hidden';
+                        const elem = document.elementFromPoint(event.clientX, event.clientY);
+                        card.style.visibility = 'visible';
+                        
+                        currentVault = elem ? elem.closest('.vault') : null;
+                        vaults.forEach(v => v.classList.remove('drag-over'));
+                        if (currentVault) currentVault.classList.add('drag-over');
+                    }
+
+                    document.addEventListener('mousemove', onMouseMove);
+
+                    card.onmouseup = () => {
+                        document.removeEventListener('mousemove', onMouseMove);
+                        card.classList.remove('dragging');
+                        card.style.transition = 'transform 0.3s ease';
+                        vaults.forEach(v => v.classList.remove('drag-over'));
+
+                        if (currentVault) {
+                            card.style.display = 'none';
+                            app.processAnswer(currentVault.dataset.type);
+                        } else {
+                            card.style.transform = `translate(0px, 0px) scale(1) rotate(${Math.random() > 0.5 ? 2 : -2}deg)`;
+                        }
+                        card.onmouseup = null;
+                        currentVault = null;
+                    };
+                };
+                card.ondragstart = () => false; 
+            }
+        };
+
+        document.addEventListener('dblclick', function(event) {
+            event.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
